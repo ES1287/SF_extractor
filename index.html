@@ -177,6 +177,9 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
       con la página del PDF en el nombre. Solo si el reporte entero no trae
       textos "Imagen N" se conserva ahí la división por sección.
    ================================================================ */
+// Candado: si tiene un sitio, la herramienta solo funciona ahí y las copias
+// guardadas (Ctrl+S) muestran un aviso. Vacío = funciona en cualquier lado.
+const SITIO = 'es1287.github.io';
 const PIE = /^Imagen\s*(\d+)$/i;
 const INDICE = /^(contenido|índice|indice|contents|table of contents)$/i;
 const SIN_NUMERO = '_Sin numero', SIN_SECCION = 'Sin seccion';
@@ -413,6 +416,7 @@ async function extract(file, progress) {
 }
 
 /* ---------- Pantalla ---------- */
+const bloqueada = !!SITIO && location.hostname !== SITIO;
 let result = null, base = '', urls = [];
 const show = id => { for (const s of ['drop', 'work', 'done']) $(s).hidden = s !== id; $('steps').hidden = id === 'done'; };
 const fail = msg => { $('err').textContent = msg; $('err').hidden = !msg; };
@@ -446,6 +450,7 @@ function render(r) {
   }
 }
 async function run(file) {
+  if (bloqueada) return;
   if (!file || !$('work').hidden) return;
   fail(''); show('work');
   try {
@@ -460,6 +465,12 @@ async function run(file) {
   }
   $('file').value = '';
 }
+if (bloqueada) {
+  const box = el('div', 'note warn');
+  box.append(el('h2', '', 'Esta copia no funciona'), el('p', '', 'Es una copia guardada y puede estar desactualizada. Entra al link oficial del extractor o pídeselo a Eugenio.'));
+  box.firstChild.style.margin = '0 0 4px'; box.style.marginTop = '28px';
+  document.querySelector('main').replaceChildren(document.querySelector('h1'), box);
+} else {
 $('file').onchange = e => run(e.target.files[0]);
 for (const t of ['dragover', 'drop']) addEventListener(t, e => e.preventDefault());
 $('drop').ondragover = () => $('drop').classList.add('over');
@@ -477,6 +488,7 @@ $('save').onclick = async () => {
   } catch (e) { console.error(e); fail(`No se pudo crear el ZIP. Revísalo con Eugenio. Detalle: ${e.message}`); }
   b.disabled = false; b.textContent = 'Descargar ZIP';
 };
+}
 }
 </script>
 </body>
